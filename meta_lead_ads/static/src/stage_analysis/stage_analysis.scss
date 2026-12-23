@@ -1,0 +1,175 @@
+// Meta Lead Ads Integration for Odoo — © 2026 CoreSys Builders. All rights reserved.
+// Licensed under the Odoo Proprietary License v1.0 (OPL-1). Unauthorized copying,
+// redistribution, or resale, in whole or in part, via any medium, is prohibited.
+//
+// Stage analysis tables. Header, tiles and cards reuse the dashboard styles,
+// and the $meta-* variables come from dashboard.scss, loaded before this file.
+//
+
+.o_meta_dashboard.o_meta_stage_analysis {
+    @media (max-width: 576px) {
+        padding: $meta-sp-lg $meta-sp-md;
+    }
+
+    .o_meta_dash_controls {
+        .o_meta_dash_period {
+            width: auto;
+        }
+
+        // Campaign names can be long; the select shows them in full when open.
+        .o_meta_stage_campaign {
+            max-width: 240px;
+            text-overflow: ellipsis;
+        }
+
+        .btn {
+            white-space: nowrap;
+        }
+    }
+
+    .o_meta_stage_kpis {
+        grid-template-columns: repeat(4, 1fr);
+
+        @media (max-width: 992px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @media (max-width: 576px) {
+            gap: $meta-sp-sm;
+
+            .o_meta_kpi {
+                padding: $meta-sp-md;
+            }
+        }
+    }
+
+    .o_meta_stage_loading {
+        opacity: 0.5;
+        transition: opacity 0.15s ease-out;
+    }
+
+    .o_meta_stage_card {
+        margin-bottom: $meta-sp-xl;
+
+        @media (max-width: 576px) {
+            padding: $meta-sp-md;
+        }
+    }
+
+    .o_meta_stage_note {
+        font-size: 14px;
+        margin-bottom: $meta-sp-md;
+        max-width: 75ch;
+    }
+
+    .o_meta_drill_btn {
+        white-space: nowrap;
+    }
+
+    // Wide pipelines scroll inside the card, with the campaign kept in view.
+    .o_meta_stage_scroll {
+        overflow-x: auto;
+    }
+
+    .o_meta_stage_table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+
+        th,
+        td {
+            padding: $meta-sp-sm;
+            text-align: right;
+            vertical-align: middle;
+            border-bottom: 1px solid $meta-secondary;
+        }
+
+        thead th {
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: bottom;
+            min-width: 72px;
+        }
+
+        td {
+            white-space: nowrap;
+        }
+
+        th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            min-width: 160px;
+            max-width: 280px;
+            text-align: left;
+            font-weight: 600;
+            background: $meta-surface;
+            overflow-wrap: anywhere;
+
+            @media (max-width: 576px) {
+                min-width: 120px;
+                max-width: 140px;
+            }
+        }
+
+        .o_meta_col_split {
+            border-left: 2px solid $meta-secondary;
+        }
+
+        .o_meta_row_total {
+            th,
+            td {
+                font-weight: 600;
+                border-top: 2px solid $meta-accent;
+                border-bottom: 0;
+            }
+        }
+    }
+
+    .o_meta_table_reasons {
+        max-width: 720px;
+    }
+
+    .o_meta_cell_btn {
+        border: 0;
+        padding: 2px $meta-sp-xs;
+        margin: -2px 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: rgba($meta-accent, 0.5);
+        text-underline-offset: 3px;
+
+        &:hover {
+            color: $meta-accent;
+            text-decoration-color: currentColor;
+        }
+    }
+
+    .o_meta_cell_count {
+        font-weight: 600;
+    }
+
+    .o_meta_cell_pct {
+        display: inline-block;
+        min-width: 36px;
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .o_meta_cell_zero {
+        color: rgba($meta-ink, 0.65);
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    .o_meta_stage_scroll:focus-visible {
+        outline: 2px solid $meta-accent;
+        outline-offset: 2px;
+    }
+}
