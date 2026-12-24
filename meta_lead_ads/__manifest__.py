@@ -6,7 +6,7 @@
 
 {
     'name': 'Facebook Lead Ads to CRM',
-    'version': '20.0.1.0.2',
+    'version': '20.0.1.1.0',
     'category': 'Sales/CRM',
     'license': 'OPL-1',
     'summary': 'Bring Facebook & Instagram Lead Ads straight into Odoo CRM. A '
@@ -62,6 +62,10 @@
             'meta_lead_ads/static/src/dashboard/**/*.js',
             'meta_lead_ads/static/src/dashboard/**/*.xml',
             'meta_lead_ads/static/src/dashboard/**/*.scss',
+            # Stage analysis; its styles use the dashboard's SCSS variables.
+            'meta_lead_ads/static/src/stage_analysis/**/*.js',
+            'meta_lead_ads/static/src/stage_analysis/**/*.xml',
+            'meta_lead_ads/static/src/stage_analysis/**/*.scss',
             # Field Mappings list renderer with the disabled-mapping banner.
             'meta_lead_ads/static/src/mapping_list/**/*.js',
             'meta_lead_ads/static/src/mapping_list/**/*.xml',

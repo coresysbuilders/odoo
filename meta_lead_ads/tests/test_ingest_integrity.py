@@ -9,6 +9,7 @@
 import logging
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from unittest import mock
 
@@ -46,6 +47,26 @@ _logger = logging.getLogger(__name__)
 _ALERT_SUBJECT = "New Meta lead"
 
 
+@contextmanager
+def _campaigns_out_of_sight(env):
+    """Act as if another transaction stored the campaigns after ours began.
+
+    Neither the module's lookup nor core's numbering of duplicate names finds
+    them; only the UNIQUE constraint on the name does."""
+    Mixin = type(env['utm.mixin'])
+    original = Mixin._get_unique_names
+
+    def unique_names(self, model_name, names):
+        if model_name == 'utm.campaign':
+            return list(names)
+        return original(self, model_name, names)
+
+    with mock.patch.object(type(env['meta.lead.ingest']), '_find_campaign',
+                           return_value=env['utm.campaign']), \
+            mock.patch.object(Mixin, '_get_unique_names', unique_names):
+        yield
+
+
 @tagged('post_install', '-at_install')
 class TestExactCampaign(IngestFixtureMixin, TransactionCase):
     """Campaign names are matched literally, and a raised attempt leaves nothing."""
@@ -68,8 +89,7 @@ class TestExactCampaign(IngestFixtureMixin, TransactionCase):
             return self.Ingest.ingest_leadgen(self.page, leadgen_id, 'manual')
 
     def _no_campaign_found(self):
-        return mock.patch.object(type(self.Ingest), '_find_campaign',
-                                 return_value=self.Campaign.browse())
+        return _campaigns_out_of_sight(self.env)
 
     def _enable_notify(self):
         all_leads = self.env.ref('sales_team.group_sale_salesman_all_leads')
@@ -536,8 +556,7 @@ class TestIngestRaceCallers(MultiCompanyFixtureMixin, IngestFixtureMixin,
         return ghost
 
     def _no_campaign_found(self):
-        return mock.patch.object(self.IngestCls, '_find_campaign',
-                                 return_value=self.env['utm.campaign'])
+        return _campaigns_out_of_sight(self.env)
 
     def _notify_b_reader(self):
         # Someone allowed in company B, so the alert has a reader.

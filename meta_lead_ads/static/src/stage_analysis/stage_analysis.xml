@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Meta Lead Ads Integration for Odoo — © 2026 CoreSys Builders. All rights reserved.
+    Licensed under the Odoo Proprietary License v1.0 (OPL-1). Unauthorized copying,
+    redistribution, or resale, in whole or in part, via any medium, is prohibited.
+-->
+<templates xml:space="preserve">
+
+    <!-- One figure: a button that opens its leads, or plain text. -->
+    <t t-name="meta_lead_ads.MetaCountCell">
+        <span t-if="!this.props.count" class="o_meta_cell_zero">0</span>
+        <t t-else="">
+            <button t-if="this.props.clickable" type="button" class="o_meta_cell_btn"
+                    t-att-aria-label="this.props.label + ': ' + this.props.count"
+                    t-on-click="() => this.props.onOpen()"
+                    t-out="this.props.count"/>
+            <span t-else="" class="o_meta_cell_count" t-out="this.props.count"/>
+            <span t-if="this.percent" class="o_meta_cell_pct" t-out="this.percent"/>
+        </t>
+    </t>
+
+    <t t-name="meta_lead_ads.MetaStageAnalysis">
+        <div class="o_meta_dashboard o_meta_stage_analysis" role="main" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
+
+            <div class="o_meta_dash_header">
+                <div class="o_meta_dash_brand">
+                    <img class="o_meta_dash_logo" src="/meta_lead_ads/static/description/icon.png" alt=""/>
+                    <h1 class="o_meta_dash_title mb-0">Stage Analysis</h1>
+                </div>
+                <div class="o_meta_dash_controls">
+                    <label class="o_meta_dash_period_label" for="o_meta_stage_campaign">Campaign</label>
+                    <select id="o_meta_stage_campaign" class="o_meta_dash_period o_meta_stage_campaign" t-on-change="this.onCampaignChange">
+                        <option value="" t-att-selected="!this.state.campaign">All campaigns</option>
+                        <option t-foreach="this.campaignOptions" t-as="option" t-key="option.key"
+                                t-att-value="option.key" t-att-selected="this.state.campaign === option.key" t-out="option.name"/>
+                    </select>
+                    <label class="o_meta_dash_period_label" for="o_meta_stage_period">Leads submitted</label>
+                    <select id="o_meta_stage_period" class="o_meta_dash_period" t-on-change="this.onPeriodChange">
+                        <option value="all" t-att-selected="this.state.periodMode === 'all'">All time</option>
+                        <option value="month" t-att-selected="this.state.periodMode === 'month'">This month</option>
+                        <option value="quarter" t-att-selected="this.state.periodMode === 'quarter'">This quarter</option>
+                        <option value="year" t-att-selected="this.state.periodMode === 'year'">This year</option>
+                        <option value="custom" t-att-selected="this.state.periodMode === 'custom'">Custom range</option>
+                    </select>
+                    <t t-if="this.isCustom">
+                        <label class="o_meta_dash_date_label" for="o_meta_stage_from">From</label>
+                        <input id="o_meta_stage_from" type="date" class="o_meta_dash_period"
+                               t-att-value="this.state.dateFrom"
+                               t-on-change="(ev) => this.onDateChange('dateFrom', ev)"/>
+                        <label class="o_meta_dash_date_label" for="o_meta_stage_to">To</label>
+                        <input id="o_meta_stage_to" type="date" class="o_meta_dash_period"
+                               t-att-value="this.state.dateTo"
+                               t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
+                    </t>
+                    <button type="button" class="btn o_meta_dash_refresh" t-att-disabled="this.state.loading or !this.isRangeReady" t-on-click="this.refresh">
+                        <i class="oi" data-icon="refresh" aria-hidden="true"/>
+                        <span>Refresh data</span>
+                    </button>
+                    <button type="button" class="btn o_meta_dash_refresh o_meta_stage_export"
+                            t-att-disabled="this.state.loading or this.state.error or this.state.exporting or !this.state.data or !this.hasLeads"
+                            t-on-click="this.exportXlsx">
+                        <i class="oi" data-icon="download" aria-hidden="true"/>
+                        <span>Export to Excel</span>
+                    </button>
+                </div>
+            </div>
+            <div class="o_meta_dash_rule"/>
+            <p t-if="this.isRangeInverted" class="o_meta_stage_note" role="alert">The From date is after the To date. The figures below are still for the previous period.</p>
+
+            <div t-if="this.state.error" class="o_meta_dash_state o_meta_dash_error" role="alert">
+                <h2>Couldn't load the stage analysis</h2>
+                <p>Something went wrong fetching the figures. Choose Refresh data to try again.</p>
+            </div>
+
+            <div t-elif="!this.state.data" class="o_meta_dash_state">
+                <div class="o_meta_skel o_meta_skel_kpis"/>
+                <div class="o_meta_skel o_meta_skel_chart"/>
+            </div>
+
+            <div t-elif="!this.hasLeads" class="o_meta_dash_empty">
+                <h2 t-if="this.state.campaign">No leads from this campaign in this period</h2>
+                <h2 t-else="">No Meta leads in this period</h2>
+                <p t-if="this.state.campaign">Try a wider period, or choose All campaigns.</p>
+                <p t-else="">Try a wider period.</p>
+            </div>
+
+            <div t-else="" t-att-class="{ o_meta_stage_loading: this.state.loading }">
+                <t t-set="total" t-value="this.totalRow"/>
+                <t t-set="canOpen" t-value="this.state.data.can_open_leads"/>
+
+                <div class="o_meta_dash_kpis o_meta_stage_kpis">
+                    <div class="o_meta_kpi">
+                        <div class="o_meta_kpi_label">Leads received</div>
+                        <div class="o_meta_kpi_value" t-out="total.total"/>
+                        <div class="o_meta_kpi_basis">Lost leads included</div>
+                    </div>
+                    <div class="o_meta_kpi">
+                        <div class="o_meta_kpi_label">Still open</div>
+                        <div class="o_meta_kpi_value" t-out="total.open"/>
+                        <div class="o_meta_kpi_basis"><t t-out="this.percent(total.open, total.total)"/> of leads</div>
+                    </div>
+                    <div class="o_meta_kpi">
+                        <div class="o_meta_kpi_label">Won</div>
+                        <div class="o_meta_kpi_value" t-out="total.won"/>
+                        <div class="o_meta_kpi_basis"><t t-out="this.percent(total.won, total.total)"/> of leads</div>
+                    </div>
+                    <div class="o_meta_kpi">
+                        <div class="o_meta_kpi_label">Lost</div>
+                        <div class="o_meta_kpi_value" t-out="total.lost"/>
+                        <div class="o_meta_kpi_basis"><t t-out="this.percent(total.lost, total.total)"/> of leads</div>
+                    </div>
+                </div>
+
+                <!-- Campaign x stage -->
+                <section class="o_meta_card o_meta_stage_card">
+                    <h2 class="o_meta_card_title">Where each campaign's leads are now</h2>
+                    <p class="o_meta_stage_note">Percentages are shares of the campaign's leads. Lost leads are counted under Lost, not under the stage they were in.<t t-if="canOpen"> Choose a number to see its leads.</t><t t-if="canOpen and this.state.data.own_leads_only"> The list shows only your own and unassigned leads, so it can be shorter than the number.</t></p>
+                    <div class="o_meta_stage_scroll" tabindex="0" role="region" aria-label="Leads by campaign and stage">
+                        <table class="o_meta_stage_table o_meta_table_stages">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Campaign</th>
+                                    <th scope="col">Leads</th>
+                                    <th t-foreach="this.stageColumns" t-as="stage" t-key="stage.key" scope="col" t-out="stage.name"/>
+                                    <th t-if="total.archived" scope="col">Archived</th>
+                                    <th scope="col" class="o_meta_col_split">Lost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="this.stageRows" t-as="row" t-key="row_index" t-att-class="{ o_meta_row_total: row_last and !this.state.campaign }">
+                                    <th scope="row" t-out="row.name"/>
+                                    <td>
+                                        <MetaCountCell count="row.total" label="row.name" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Leads', {})"/>
+                                    </td>
+                                    <td t-foreach="this.stageColumns" t-as="stage" t-key="stage.key" t-att-style="this.tint(row.stages[stage.key], row.total)">
+                                        <MetaCountCell count="row.stages[stage.key] || 0" base="row.total"
+                                                       label="row.name + ', ' + stage.name" clickable="canOpen"
+                                                       onOpen="() => this.openStage(row, stage)"/>
+                                    </td>
+                                    <td t-if="total.archived">
+                                        <MetaCountCell count="row.archived" base="row.total" label="row.name + ', Archived'" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Archived', { bucket: 'archived' })"/>
+                                    </td>
+                                    <td class="o_meta_col_split" t-att-style="this.tint(row.lost, row.total)">
+                                        <MetaCountCell count="row.lost" base="row.total" label="row.name + ', Lost'" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Lost', { bucket: 'lost' })"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Lost reasons, leads and opportunities apart -->
+                <section class="o_meta_card o_meta_stage_card">
+                    <h2 class="o_meta_card_title">Why leads were lost</h2>
+                    <p t-if="!total.lost" class="o_meta_stage_note mb-0">No lost leads in this period.</p>
+                    <t t-else="">
+                        <p class="o_meta_stage_note">Lost leads were lost before they became an opportunity. Percentages are shares of each column.</p>
+                        <div class="o_meta_stage_scroll" tabindex="0" role="region" aria-label="Lost leads and opportunities by reason">
+                            <table class="o_meta_stage_table o_meta_table_reasons">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Lost reason</th>
+                                        <th scope="col">Lost leads</th>
+                                        <th scope="col">Lost opportunities</th>
+                                        <th scope="col" class="o_meta_col_split">Total lost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.reasonColumns" t-as="reason" t-key="reason.key">
+                                        <th scope="row" t-out="reason.name"/>
+                                        <td>
+                                            <MetaCountCell count="total.reason_lost_leads[reason.key] || 0" base="total.lost_leads"
+                                                           label="reason.name + ', Lost leads'" clickable="canOpen"
+                                                           onOpen="() => this.openReason(reason, 'lead')"/>
+                                        </td>
+                                        <td>
+                                            <MetaCountCell count="total.reason_lost_opps[reason.key] || 0" base="total.lost_opps"
+                                                           label="reason.name + ', Lost opportunities'" clickable="canOpen"
+                                                           onOpen="() => this.openReason(reason, 'opportunity')"/>
+                                        </td>
+                                        <td class="o_meta_col_split" t-att-style="this.tint(total.reasons[reason.key], total.lost)">
+                                            <MetaCountCell count="total.reasons[reason.key] || 0" base="total.lost"
+                                                           label="reason.name + ', Total lost'" clickable="canOpen"
+                                                           onOpen="() => this.openReason(reason, null)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </section>
+
+                <!-- Campaign x lost reason, or x stage when lost -->
+                <section t-if="total.lost" class="o_meta_card o_meta_stage_card">
+                    <h2 class="o_meta_card_title">Lost leads by campaign</h2>
+                    <div class="o_meta_drill_toggle" role="group" aria-label="Break lost leads down by">
+                        <button type="button" t-att-aria-pressed="this.state.lostBy === 'reason' ? 'true' : 'false'"
+                                t-attf-class="o_meta_drill_btn {{ this.state.lostBy === 'reason' ? 'o_meta_drill_active' : '' }}"
+                                t-on-click="() => this.state.lostBy = 'reason'">By lost reason</button>
+                        <button type="button" t-att-aria-pressed="this.state.lostBy === 'stage' ? 'true' : 'false'"
+                                t-attf-class="o_meta_drill_btn {{ this.state.lostBy === 'stage' ? 'o_meta_drill_active' : '' }}"
+                                t-on-click="() => this.state.lostBy = 'stage'">By stage when lost</button>
+                    </div>
+                    <p class="o_meta_stage_note">Percentages are shares of the campaign's lost leads.</p>
+                    <div class="o_meta_stage_scroll" tabindex="0" role="region" aria-label="Lost leads by campaign">
+                        <table class="o_meta_stage_table o_meta_table_lost">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Campaign</th>
+                                    <th scope="col">Total lost</th>
+                                    <th scope="col">Lost leads</th>
+                                    <th scope="col">Lost opportunities</th>
+                                    <th t-foreach="this.lostColumns" t-as="column" t-key="column.key" scope="col"
+                                        t-att-class="{ o_meta_col_split: column_first }" t-out="column.name"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="this.lostRows" t-as="row" t-key="row_index" t-att-class="{ o_meta_row_total: row_last and !this.state.campaign }">
+                                    <th scope="row" t-out="row.name"/>
+                                    <td>
+                                        <MetaCountCell count="row.lost" label="row.name + ', Total lost'" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Lost', { bucket: 'lost' })"/>
+                                    </td>
+                                    <td>
+                                        <MetaCountCell count="row.lost_leads" base="row.lost" label="row.name + ', Lost leads'" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Lost leads', { bucket: 'lost', lead_type: 'lead' })"/>
+                                    </td>
+                                    <td>
+                                        <MetaCountCell count="row.lost_opps" base="row.lost" label="row.name + ', Lost opportunities'" clickable="canOpen"
+                                                       onOpen="() => this.openLeads(row, 'Lost opportunities', { bucket: 'lost', lead_type: 'opportunity' })"/>
+                                    </td>
+                                    <td t-foreach="this.lostColumns" t-as="column" t-key="column.key"
+                                        t-att-class="{ o_meta_col_split: column_first }"
+                                        t-att-style="this.tint(this.lostCount(row, column), row.lost)">
+                                        <MetaCountCell count="this.lostCount(row, column)" base="row.lost" label="row.name + ', ' + column.name" clickable="canOpen"
+                                                       onOpen="() => this.openLostCell(row, column)"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </t>
+
+</templates>
