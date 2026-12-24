@@ -32,6 +32,7 @@ from . import test_retro_rename
 from . import test_lead_notify
 from . import test_dashboard_metrics
 from . import test_dashboard_security
+from . import test_stage_analysis
 from . import test_lead_data_gaps
 from . import test_answer_fidelity
 from . import test_dedup_fidelity

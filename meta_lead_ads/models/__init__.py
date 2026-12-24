@@ -22,3 +22,4 @@ from . import meta_lead_ingest
 from . import meta_webhook_event
 from . import res_config_settings
 from . import meta_dashboard
+from . import meta_stage_analysis
